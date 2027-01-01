@@ -8,6 +8,7 @@ Manifests are the author's ([shkatara/kubernetes-llm-inference](https://github.c
 
 Want to learn GPU sharing first? See [timeslicing.md](timeslicing.md).
 Four teams on one GPU with a Grafana dashboard: [step 5](timeslicing.md#5-four-teams-share-one-card-vllm--grafana) (`./teams/up.sh`).
+Prompt and answer traces with Langfuse: [step 8](teams/README.md#8-add-langfuse-see-each-prompt-and-answer) (`./langfuse/up.sh`).
 
 ## Start
 

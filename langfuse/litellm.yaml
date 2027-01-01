@@ -1,0 +1,49 @@
+# LiteLLM is the front door: it forwards to each team's vLLM and sends a trace of every call to Langfuse.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: litellm, namespace: langfuse}
+data:
+  config.yaml: |
+    model_list:
+      - {model_name: team-a, litellm_params: {model: openai/qwen3-0.6b, api_base: "http://qwen.team-a:8000/v1", api_key: none}}
+      - {model_name: team-b, litellm_params: {model: openai/qwen3-0.6b, api_base: "http://qwen.team-b:8000/v1", api_key: none}}
+      - {model_name: team-c, litellm_params: {model: openai/qwen3-0.6b, api_base: "http://qwen.team-c:8000/v1", api_key: none}}
+      - {model_name: team-d, litellm_params: {model: openai/qwen3-0.6b, api_base: "http://qwen.team-d:8000/v1", api_key: none}}
+    litellm_settings:
+      callbacks: ["langfuse_otel"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: litellm, namespace: langfuse}
+spec:
+  selector: {matchLabels: {app: litellm}}
+  template:
+    metadata: {labels: {app: litellm}}
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: litellm
+        image: ghcr.io/berriai/litellm:v1.116.0
+        args: ["--config=/etc/litellm/config.yaml", "--port=4000"]
+        env:
+        - {name: LANGFUSE_OTEL_HOST, value: "http://langfuse-web:3000"}   # unset would mean Langfuse's US cloud
+        - {name: LANGFUSE_PUBLIC_KEY, valueFrom: {secretKeyRef: {name: lab-keys, key: public-key}}}
+        - {name: LANGFUSE_SECRET_KEY, valueFrom: {secretKeyRef: {name: lab-keys, key: secret-key}}}
+        - {name: LITELLM_MASTER_KEY, valueFrom: {secretKeyRef: {name: lab-keys, key: litellm-key}}}
+        ports: [{name: http, containerPort: 4000}]
+        resources:
+          requests: {cpu: 250m, memory: 1Gi}
+          limits: {memory: 2Gi}
+        startupProbe:
+          httpGet: {path: /health/liveliness, port: 4000}
+          periodSeconds: 5
+          failureThreshold: 60
+        volumeMounts: [{name: config, mountPath: /etc/litellm}]
+      volumes: [{name: config, configMap: {name: litellm}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: litellm, namespace: langfuse}
+spec:
+  selector: {app: litellm}
+  ports: [{port: 4000, targetPort: http}]
