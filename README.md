@@ -6,6 +6,8 @@ Manifests are the author's ([shkatara/kubernetes-llm-inference](https://github.c
 
 **Status: install and failover path dry-run on a local cluster without GPUs. Not yet run on a GPU.**
 
+Want to learn GPU sharing first? See [timeslicing.md](timeslicing.md).
+
 ## Start
 
     ./preflight.sh          # what the lab has: GPUs, memory, disk, outbound access
