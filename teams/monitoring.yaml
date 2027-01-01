@@ -348,3 +348,236 @@ data:
       }
      ]
     }
+  gpu-pods.json: |
+    {
+     "uid": "gpu-pods",
+     "title": "GPU and pods",
+     "refresh": "5s",
+     "time": {
+      "from": "now-15m",
+      "to": "now"
+     },
+     "schemaVersion": 39,
+     "panels": [
+      {
+       "id": 1,
+       "type": "gauge",
+       "title": "GPU busy (whole card)",
+       "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "percent",
+         "min": 0,
+         "max": 100
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_GPU_UTIL",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 2,
+       "type": "stat",
+       "title": "GPU memory used (whole card)",
+       "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "mbytes",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_FB_USED",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 3,
+       "type": "stat",
+       "title": "GPU slices in use",
+       "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "sum((sum by (namespace, pod) (kube_pod_container_resource_requests{resource=\"nvidia_com_gpu\"}) and on (namespace, pod) (kube_pod_status_phase{phase=\"Running\"} == 1)))",
+         "legendFormat": "in use"
+        }
+       ]
+      },
+      {
+       "id": 4,
+       "type": "stat",
+       "title": "GPU slices available",
+       "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "sum(kube_node_status_allocatable{resource=\"nvidia_com_gpu\"})",
+         "legendFormat": "total"
+        }
+       ]
+      },
+      {
+       "id": 5,
+       "type": "table",
+       "title": "Pods holding a GPU slice",
+       "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 8
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "(sum by (namespace, pod) (kube_pod_container_resource_requests{resource=\"nvidia_com_gpu\"}) and on (namespace, pod) (kube_pod_status_phase{phase=\"Running\"} == 1))",
+         "legendFormat": "{{pod}}",
+         "format": "table",
+         "instant": true
+        }
+       ],
+       "transformations": [
+        {
+         "id": "organize",
+         "options": {
+          "excludeByName": {
+           "Time": true
+          },
+          "renameByName": {
+           "Value": "slices"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": 6,
+       "type": "timeseries",
+       "title": "GPU busy over time (whole card)",
+       "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "percent",
+         "min": 0,
+         "max": 100
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_GPU_UTIL",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 7,
+       "type": "timeseries",
+       "title": "Output tokens/s per pod (who is working)",
+       "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "sum by (namespace, pod) (rate(vllm:generation_tokens_total[30s]))",
+         "legendFormat": "{{namespace}}/{{pod}}"
+        }
+       ]
+      }
+     ]
+    }

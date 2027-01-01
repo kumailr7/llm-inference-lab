@@ -16,9 +16,8 @@ helm upgrade -i kube-prometheus-stack kube-prometheus-stack --repo https://prome
   --set grafana.sidecar.dashboards.searchNamespace=ALL
 
 # DCGM exporter reads the whole card. It requests no nvidia.com/gpu, so it does not take a team's slice.
-rc=""; kubectl get runtimeclass nvidia >/dev/null 2>&1 && rc=nvidia
 helm upgrade -i dcgm-exporter dcgm-exporter --repo https://nvidia.github.io/dcgm-exporter/helm-charts --version 4.10.0 \
-  -n monitoring -f dcgm-values.yaml --set runtimeClassName="$rc" --wait --timeout 10m
+  -n monitoring -f dcgm-values.yaml --wait --timeout 10m
 
 kubectl apply -f monitoring.yaml
 

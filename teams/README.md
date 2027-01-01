@@ -47,13 +47,11 @@ helm upgrade -i kube-prometheus-stack kube-prometheus-stack \
 ## 3. Install the GPU exporter (DCGM)
 
 ```bash
-# Some clusters need the "nvidia" RuntimeClass for a pod to see the GPU. Use it only if it exists.
-rc=""; kubectl get runtimeclass nvidia >/dev/null 2>&1 && rc=nvidia
 
 # The exporter reads the whole card. It does not request a GPU, so all 4 slices stay for the teams.
 helm upgrade -i dcgm-exporter dcgm-exporter \
   --repo https://nvidia.github.io/dcgm-exporter/helm-charts --version 4.10.0 \
-  -n monitoring -f teams/dcgm-values.yaml --set runtimeClassName="$rc" --wait --timeout 10m
+  -n monitoring -f teams/dcgm-values.yaml --wait --timeout 10m
 
 # PodMonitor (scrape the 4 teams) and the dashboard
 kubectl apply -f teams/monitoring.yaml
@@ -102,6 +100,8 @@ kubectl -n monitoring port-forward --address 0.0.0.0 svc/kube-prometheus-stack-g
 ```
 
 In Grafana: **Dashboards > Teams on one GPU**.
+**GPU and pods** lists which pods hold a slice. GPU busy and memory are for the whole card; time-slicing
+gives no per-pod figure, so tokens/s shows which pod is working.
 
 ## 7. Watch the GPU work
 
