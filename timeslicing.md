@@ -5,6 +5,15 @@ Memory is **shared with no limit per pod**, and a crash in one can affect the ot
 
 **Status: not yet run on a GPU.**
 
+## On the KodeKloud lab: it is already on
+
+Seen 2027-01-01: one node, one T4 (15360 MiB), no GPU Operator, device plugin installed with Helm and already set to 4 slices.
+**Skip steps 1 and 4.** Read the setting instead:
+
+    kubectl -n nvidia-device-plugin get cm nvidia-device-plugin-configs -o jsonpath='{.data.config}'; echo
+
+Do not run `setup.sh` on this lab yet: it would see "4 GPUs" and start two Qwen pods that do not fit on one card.
+
 ## 0. Look first
 
     kubectl get pods -A | grep -E 'gpu-operator|device-plugin'
