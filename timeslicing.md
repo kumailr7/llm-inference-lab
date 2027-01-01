@@ -116,3 +116,28 @@ If step 1 showed an old value, put that back instead. Do this before the routing
 
 - GPU count unchanged: `kubectl get pods -n $NS` and check the `nvidia-device-plugin` pods restarted and their logs.
 - `nvidia-smi: not found` in a pod: add `runtimeClassName: nvidia` to the pod spec.
+
+## 5. Four teams share one card (vLLM + Grafana)
+
+Each team gets a namespace with its own Qwen3-0.6B server on one slice. Step 3 pods must be gone, so all 4 slices are free.
+
+    ./preflight.sh                      # note node memory: four vLLM servers plus Prometheus need room
+    ./teams/up.sh                       # Prometheus, Grafana, GPU exporter, then the teams one by one
+
+`up.sh` prints how to open Grafana. Open the dashboard **Teams on one GPU**, then:
+
+    ./teams/load.sh team-a                          # one team alone
+    ./teams/load.sh team-a team-b team-c team-d     # everyone at once
+
+Compare: the card is busy both times, but with four teams each gets fewer tokens/s.
+
+- GPU panels show the **whole card**. Time-slicing gives no per-team GPU percentage; the per-team panels come from vLLM.
+- `--gpu-memory-utilization` is a promise each server keeps, not isolation.
+- One vLLM server shared by all teams would be more efficient for one model. Four servers are here to learn time-slicing.
+
+Clean up:
+
+    kubectl delete ns team-a team-b team-c team-d
+    kubectl delete pod loadgen --ignore-not-found
+    kubectl delete -f teams/monitoring.yaml
+    helm -n monitoring uninstall dcgm-exporter kube-prometheus-stack

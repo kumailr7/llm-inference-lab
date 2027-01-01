@@ -1,0 +1,350 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: team-vllm, namespace: monitoring}
+spec:
+  namespaceSelector: {matchNames: [team-a, team-b, team-c, team-d]}
+  selector: {matchLabels: {app: qwen}}
+  podMetricsEndpoints: [{port: http, interval: 5s}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: teams-gpu-dashboard
+  namespace: monitoring
+  labels: {grafana_dashboard: "1"}
+data:
+  teams-gpu.json: |
+    {
+     "uid": "teams-gpu",
+     "title": "Teams on one GPU",
+     "refresh": "5s",
+     "time": {
+      "from": "now-15m",
+      "to": "now"
+     },
+     "schemaVersion": 39,
+     "panels": [
+      {
+       "id": 1,
+       "type": "gauge",
+       "title": "GPU busy (whole card)",
+       "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "percent",
+         "min": 0,
+         "max": 100
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_GPU_UTIL",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 2,
+       "type": "stat",
+       "title": "GPU memory used (whole card)",
+       "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "mbytes",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_FB_USED",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 3,
+       "type": "stat",
+       "title": "Power",
+       "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "watt",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_POWER_USAGE",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 4,
+       "type": "stat",
+       "title": "Temperature",
+       "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "celsius",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_GPU_TEMP",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 5,
+       "type": "timeseries",
+       "title": "GPU busy over time (whole card)",
+       "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "percent",
+         "min": 0,
+         "max": 100
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_GPU_UTIL",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 6,
+       "type": "timeseries",
+       "title": "GPU memory over time",
+       "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "mbytes",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "DCGM_FI_DEV_FB_USED",
+         "legendFormat": "GPU {{gpu}}"
+        }
+       ]
+      },
+      {
+       "id": 7,
+       "type": "timeseries",
+       "title": "Output tokens/s per team",
+       "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "sum by (namespace) (rate(vllm:generation_tokens_total[30s]))",
+         "legendFormat": "{{namespace}}"
+        }
+       ]
+      },
+      {
+       "id": 8,
+       "type": "timeseries",
+       "title": "Time to first token p95 per team",
+       "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "s",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "histogram_quantile(0.95, sum by (namespace, le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))",
+         "legendFormat": "{{namespace}}"
+        }
+       ]
+      },
+      {
+       "id": 9,
+       "type": "timeseries",
+       "title": "Requests running per team",
+       "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 8,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "sum by (namespace) (vllm:num_requests_running)",
+         "legendFormat": "{{namespace}}"
+        }
+       ]
+      },
+      {
+       "id": 10,
+       "type": "timeseries",
+       "title": "Requests waiting per team",
+       "gridPos": {
+        "x": 8,
+        "y": 21,
+        "w": 8,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "short",
+         "min": 0
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "sum by (namespace) (vllm:num_requests_waiting)",
+         "legendFormat": "{{namespace}}"
+        }
+       ]
+      },
+      {
+       "id": 11,
+       "type": "timeseries",
+       "title": "KV cache used per team",
+       "gridPos": {
+        "x": 16,
+        "y": 21,
+        "w": 8,
+        "h": 7
+       },
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+       },
+       "fieldConfig": {
+        "defaults": {
+         "unit": "percentunit",
+         "min": 0,
+         "max": 1
+        },
+        "overrides": []
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "max by (namespace) (vllm:kv_cache_usage_perc)",
+         "legendFormat": "{{namespace}}"
+        }
+       ]
+      }
+     ]
+    }

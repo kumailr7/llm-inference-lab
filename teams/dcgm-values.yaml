@@ -1,0 +1,13 @@
+extraEnv:
+  - {name: NVIDIA_VISIBLE_DEVICES, value: all}
+  - {name: NVIDIA_DRIVER_CAPABILITIES, value: all}
+config:
+  metrics:   # same as the chart default, but every 5s so load shows up quickly
+    - name: default
+      file: /etc/dcgm-exporter/chart/metrics/default-counters.csv
+      every: 5s
+      enrichment: {kubernetes: auto, container: false, dra: false, hpc_jobs: false}
+serviceMonitor:
+  enabled: true
+  interval: 5s
+  scrapeTimeout: 4s
